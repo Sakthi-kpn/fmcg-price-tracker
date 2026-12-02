@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KPN Fresh · FMCG Price Tracker</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@500;600;700&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#14213d; --ink2:#3d4a63; --mute:#8a93a6; --line:#e8e3d8; --line2:#f1ede4;
+    --paper:#fbf9f5; --card:#ffffff; --navy:#0e1a33; --navy2:#1b2c52;
+    --gold:#c3a35a; --gold2:#e4cf96; --goldbg:#faf4e4;
+    --up:#b4232f; --upbg:#fbe9ea; --dn:#1d7a4c; --dnbg:#e6f4ec; --amb:#a86b0c; --ambbg:#fdf1d8;
+    --serif:'Cormorant Garamond',Georgia,'Times New Roman',serif;
+    --sans:Inter,'Segoe UI',Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--paper);color:var(--ink);font-family:var(--sans);font-size:13px;-webkit-font-smoothing:antialiased}
+  /* ---------- hero ---------- */
+  .hero{background:radial-gradient(1200px 300px at 85% -40%,rgba(195,163,90,.28),transparent 60%),linear-gradient(135deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;padding:26px 34px 0;position:relative}
+  .hero::after{content:"";position:absolute;left:0;right:0;bottom:0;height:2px;background:linear-gradient(90deg,transparent,var(--gold),transparent)}
+  .brand{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;flex-wrap:wrap}
+  .eyebrow{font-size:10.5px;letter-spacing:3px;text-transform:uppercase;color:var(--gold2);font-weight:600}
+  h1{font-family:var(--serif);font-weight:600;font-size:38px;margin:4px 0 2px;letter-spacing:.3px;line-height:1.05}
+  h1 em{font-style:italic;color:var(--gold2);font-weight:500}
+  .sub{color:#c7cede;font-size:12.5px}
+  .stamp{display:flex;gap:10px;flex-wrap:wrap}
+  .chip{border:1px solid rgba(228,207,150,.45);color:var(--gold2);border-radius:999px;padding:6px 14px;font-size:11.5px;letter-spacing:.3px;background:rgba(255,255,255,.04)}
+  .chip b{color:#fff;font-weight:600}
+  .tabs{display:flex;gap:4px;margin-top:22px}
+  .tab{appearance:none;border:0;background:transparent;color:#aeb8cc;font:600 13px var(--sans);letter-spacing:.4px;padding:12px 20px 14px;cursor:pointer;position:relative}
+  .tab:hover{color:#fff}
+  .tab.on{color:#fff}
+  .tab.on::after{content:"";position:absolute;left:16px;right:16px;bottom:0;height:3px;border-radius:3px 3px 0 0;background:var(--gold)}
+  .tab small{display:block;font-weight:400;font-size:10.5px;color:#8f9ab2;letter-spacing:0;margin-top:2px}
+  /* ---------- body ---------- */
+  main{padding:22px 34px 40px;max-width:100%}
+  .bar{display:flex;flex-wrap:wrap;gap:14px 18px;align-items:flex-end;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px 18px;box-shadow:0 1px 0 rgba(20,33,61,.03),0 8px 24px -18px rgba(20,33,61,.25)}
+  .f{display:flex;flex-direction:column;gap:5px}
+  .f[hidden]{display:none}
+  .f label{font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mute);font-weight:600}
+  select,input{font:500 13px var(--sans);color:var(--ink);background:#fff;border:1px solid var(--line);border-radius:9px;padding:8px 11px;outline:none;transition:border-color .15s,box-shadow .15s}
+  select:focus,input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(195,163,90,.18)}
+  #store,#date{min-width:240px;font-weight:600}
+  #q{width:230px}
+  .seg{display:inline-flex;background:var(--line2);border-radius:10px;padding:3px}
+  .seg button{border:0;background:transparent;font:600 12.5px var(--sans);color:var(--ink2);padding:7px 14px;border-radius:8px;cursor:pointer}
+  .seg button.on{background:var(--navy);color:#fff;box-shadow:0 2px 6px -2px rgba(14,26,51,.5)}
+  .seg button:disabled{opacity:.35;cursor:not-allowed}
+  .spacer{flex:1}
+  .ghost{border:1px solid var(--line);background:#fff;color:var(--ink2);font:600 12px var(--sans);padding:8px 13px;border-radius:9px;cursor:pointer}
+  .ghost:hover{border-color:var(--gold);color:var(--ink)}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;margin:18px 0}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 18px;position:relative;overflow:hidden}
+  .kpi::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:var(--gold)}
+  .kpi .v{font-family:var(--serif);font-size:34px;font-weight:600;line-height:1;font-variant-numeric:lining-nums tabular-nums}
+  .kpi .l{font-size:11.5px;color:var(--mute);margin-top:6px}
+  .kpi.up::before{background:var(--up)} .kpi.up .v{color:var(--up)}
+  .kpi.dn::before{background:var(--dn)} .kpi.dn .v{color:var(--dn)}
+  .kpi.am::before{background:var(--amb)} .kpi.am .v{color:var(--amb)}
+  .legend{display:flex;flex-wrap:wrap;gap:18px;font-size:11.5px;color:var(--ink2);margin:0 2px 10px}
+  .legend i{display:inline-block;width:22px;height:14px;border-radius:4px;vertical-align:-3px;margin-right:6px;border:1px solid var(--line)}
+  /* ---------- table ---------- */
+  .tw{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:auto;max-height:calc(100vh - 210px);box-shadow:0 8px 28px -22px rgba(20,33,61,.35)}
+  table{border-collapse:separate;border-spacing:0;width:max-content;min-width:100%}
+  th,td{border-bottom:1px solid var(--line2);padding:0;white-space:nowrap}
+  thead th{position:sticky;top:0;z-index:3;background:#fff;border-bottom:1px solid var(--line);font-weight:600;color:var(--ink2);font-size:11px;letter-spacing:.3px;padding:10px 8px;text-align:center}
+  thead th.col{min-width:84px;max-width:96px;white-space:normal;line-height:1.25;vertical-align:bottom}
+  thead th.col .d1{font-family:var(--serif);font-size:16px;color:var(--ink);font-weight:700;display:block}
+  thead th.col .d2{font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:1px}
+  thead th.col.st{font-size:11px;color:var(--ink);font-weight:600;height:62px}
+  .sk{position:sticky;left:0;z-index:2;background:#fff;text-align:left;min-width:330px;max-width:330px;padding:9px 16px !important;border-right:1px solid var(--line)}
+  thead .sk{z-index:4;text-align:left;font-size:10px;letter-spacing:1.6px;text-transform:uppercase;color:var(--mute)}
+  td.sk .t{font-weight:600;color:var(--ink);overflow:hidden;text-overflow:ellipsis;display:block}
+  td.sk .m{font-size:11px;color:var(--mute);display:block;margin-top:2px}
+  td.sk .m b{font-weight:500;color:var(--ink2)}
+  tbody tr:nth-child(even) td{background:#fdfcf9}
+  tbody tr:nth-child(even) td.sk{background:#fdfcf9}
+  tbody tr:hover td{background:var(--goldbg)!important}
+  td.c{text-align:center;padding:6px 6px;min-width:84px;border-left:1px solid var(--line2)}
+  .px{display:inline-flex;flex-direction:column;align-items:center;justify-content:center;min-width:70px;padding:5px 8px;border-radius:9px;line-height:1.15}
+  .px .p{font-weight:700;font-size:14px;font-variant-numeric:tabular-nums;letter-spacing:-.2px}
+  .px .r{font-size:10px;color:var(--mute);font-variant-numeric:tabular-nums;margin-top:1px}
+  .px .a{font-size:9px;margin-left:2px}
+  .px.up{background:var(--upbg)} .px.up .p{color:var(--up)}
+  .px.dn{background:var(--dnbg)} .px.dn .p{color:var(--dn)}
+  .px.mc .r{color:var(--amb);font-weight:700}
+  .px.mc{box-shadow:inset 0 0 0 1px rgba(168,107,12,.45)}
+  .px.ov{background:var(--up)} .px.ov .p,.px.ov .r{color:#fff}
+  .na{color:#d4d0c6;font-size:15px}
+  .empty{padding:40px;text-align:center;color:var(--mute);font-family:var(--serif);font-size:20px}
+  .pager{display:flex;justify-content:space-between;align-items:center;margin-top:12px;color:var(--mute);font-size:12px}
+  .pager .ctrls{display:flex;gap:8px;align-items:center}
+  footer{margin-top:22px;padding-top:14px;border-top:1px solid var(--line);color:var(--mute);font-size:11px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px}
+  .note{background:var(--goldbg);border:1px solid #efe1b8;color:#7a5d1c;border-radius:10px;padding:9px 14px;font-size:12px;margin-bottom:14px}
+  @media (max-width:760px){ .hero{padding:20px 18px 0} main{padding:16px 14px 30px} h1{font-size:30px} .sk{min-width:210px;max-width:210px} #store,#date,#q{min-width:0;width:100%} .f{flex:1 1 140px} }
+  @media print{ .bar,.tabs,.pager,.ghost{display:none} .tw{max-height:none;overflow:visible;box-shadow:none} }
+  .loader{position:fixed;inset:0;background:var(--paper);z-index:100;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px}
+  .loader .lt{font-family:var(--serif);font-size:26px;color:var(--ink)}
+  .loader .ls{color:var(--mute);font-size:12.5px}
+  .loader .dot{width:44px;height:44px;border-radius:50%;border:3px solid var(--line);border-top-color:var(--gold);animation:spin 1s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @media (prefers-reduced-motion:reduce){.loader .dot{animation:none}}
+  .chip.live{border-color:rgba(120,220,160,.55);color:#a9ecc4}
+  thead th.col.live{background:#f6efd9}
+  thead th.col.live .d2:last-child{color:var(--dn);font-weight:700}
+</style>
+</head>
+<body>
+<div class="loader" id="loader"><div class="dot"></div><div class="lt">FMCG Price Tracker</div><div class="ls">Reading the price sheet…</div></div>
+<section class="hero">
+  <div class="brand">
+    <div>
+      <div class="eyebrow">KPN Fresh · Chennai</div>
+      <h1>FMCG <em>Price</em> Tracker</h1>
+      <div class="sub">MRP &amp; selling price across 36 stores · online and offline · last 10 days</div>
+    </div>
+    <div class="stamp" id="stamp"></div>
+  </div>
+  <div class="tabs">
+    <button class="tab on" data-v="date">By Date<small>One store · day by day</small></button>
+    <button class="tab" data-v="store">By Store<small>One day · all 36 stores</small></button>
+  </div>
+</section>
+
+<main>
+  <div class="bar">
+    <div class="f" id="fStore"><label>Store</label><select id="store"></select></div>
+    <div class="f" id="fDate" hidden><label>Date</label><select id="date"></select></div>
+    <div class="f"><label>Channel</label><div class="seg" id="chan">
+      <button data-c="POS">Offline · POS</button><button data-c="ECOM">Online · ECOM</button></div></div>
+    <div class="f"><label>Department</label><select id="dept"></select></div>
+    <div class="f"><label>Brand</label><select id="brand"></select></div>
+    <div class="f"><label>Search</label><input id="q" type="search" placeholder="Product or KSIN"></div>
+    <div class="f"><label>Show</label><select id="view"></select></div>
+    <div class="spacer"></div>
+    <button class="ghost" id="cp">Copy table</button><button class="ghost" id="dl">Download CSV</button>
+  </div>
+
+  <div class="kpis" id="kpis"></div>
+  <div id="noteBox"></div>
+  <div class="legend" id="legend"></div>
+  <div class="tw" id="tw"><table id="tbl"></table></div>
+  <div class="pager" id="pager"></div>
+
+  <footer>
+    <span>Source: BigQuery · reports_finance.report_sales_and_returns · INVOICE lines · price = most common selling price of the day · sheet refreshes hourly, page syncs automatically</span>
+    <span id="gen"></span>
+  </footer>
+</main>
+
+<script>function boot(DATA){
+
+/* DATA = {generated, dates:[iso], stores:{site_id:name}, skus:[[ksin,title,brand,dept,class]], rows:[[dateIdx,skuIdx,storeIdx,chan(0=POS,1=ECOM),price,mrp]]} */
+
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const f2=v=>v==null?'–':(Math.round(v*100)/100).toLocaleString('en-IN',{maximumFractionDigits:2});
+const CH=['POS','ECOM'];
+const SITES=Object.keys(DATA.stores);
+const SNAME=i=>DATA.stores[SITES[i]];
+const isSample=false;
+const fmtD=(k,opt)=>{ if(k.includes('..')) return 'Sample period'; const d=new Date(k+'T00:00:00'); return d.toLocaleDateString('en-IN',opt||{day:'2-digit',month:'short',year:'numeric'}); };
+
+/* index: idx[ch][date][sku][store] = [price,mrp] */
+const IDX=[{},{}];
+for(const r of DATA.rows){ const a=IDX[r[3]]; ((a[r[0]] ||= {})[r[1]] ||= {})[r[2]]=[r[4],r[5]]; }
+
+let VIEW=PREV.VIEW||'date', CHAN=PREV.CHAN||0, page=0; const PAGE=100;
+
+/* ---------- controls ---------- */
+const storeOrder=SITES.map((s,i)=>i).sort((a,b)=>SNAME(a).localeCompare(SNAME(b)));
+$('store').innerHTML=storeOrder.map(i=>`<option value="${i}">${esc(SNAME(i))} · ${SITES[i]}</option>`).join('');
+$('date').innerHTML=DATA.dates.map((d,i)=>[d,i]).reverse().map(([d,i])=>`<option value="${i}">${fmtD(d,{weekday:'long',day:'2-digit',month:'short',year:'numeric'})}${d===DATA.today?' · Today (live)':''}</option>`).join('');
+const depts=[...new Set(DATA.skus.map(s=>s[3]).filter(Boolean))].sort();
+$('dept').innerHTML='<option value="">All departments</option>'+depts.map(d=>`<option>${esc(d)}</option>`).join('');
+function fillBrands(){
+  const dv=$('dept').value, bv=$('brand').value;
+  const b=[...new Set(DATA.skus.filter(s=>!dv||s[3]===dv).map(s=>s[2]).filter(Boolean))].sort();
+  $('brand').innerHTML='<option value="">All brands</option>'+b.map(x=>`<option>${esc(x)}</option>`).join('');
+  $('brand').value=b.includes(bv)?bv:'';
+}
+fillBrands();
+function fillShow(){
+  const v=$('view').value;
+  const o = VIEW==='date'
+    ? [['all','All SKUs'],['chg','Price changed'],['mrpchg','MRP changed'],['ov','Above MRP']]
+    : [['all','All SKUs'],['diff','Price differs across stores'],['mrpdiff','MRP differs across stores'],['ov','Above MRP']];
+  $('view').innerHTML=o.map(([k,l])=>`<option value="${k}">${l}</option>`).join('');
+  $('view').value=o.some(x=>x[0]===v)?v:'all';
+}
+fillShow();
+
+function chanAvail(){ return CH.map((c,i)=>Object.keys(IDX[i]).length>0); }
+function paintChan(){
+  const av=chanAvail(); if(!av[CHAN]) CHAN=av.indexOf(true);
+  [...$('chan').children].forEach((b,i)=>{ b.classList.toggle('on',i===CHAN); b.disabled=!av[i]; });
+}
+paintChan();
+
+/* ---------- helpers ---------- */
+function mode(arr){ const c=new Map(); let best=null,n=0; for(const v of arr){ if(v==null) continue; const k=c.get(v)+1||1; c.set(v,k); if(k>n){n=k;best=v;} } return best; }
+function skuPass(k){
+  const s=DATA.skus[k], dv=$('dept').value, bv=$('brand').value, q=$('q').value.trim().toLowerCase();
+  if(dv&&s[3]!==dv) return false; if(bv&&s[2]!==bv) return false;
+  if(q&&!(s[1].toLowerCase().includes(q)||s[0].includes(q)||(s[2]||'').toLowerCase().includes(q))) return false;
+  return true;
+}
+
+/* ---------- models ---------- */
+function modelDate(){
+  const st=+$('store').value, A=IDX[CHAN], show=$('view').value, nd=DATA.dates.length;
+  const skus=new Set(); for(let d=0;d<nd;d++) for(const k in (A[d]||{})) if(A[d][k][st]) skus.add(+k);
+  const rows=[]; let chg=0,mchg=0,ov=0,skuChg=0;
+  for(const k of skus){
+    if(!skuPass(k)) continue;
+    let prev=null, c=0, m=0, o=0; const cells=[];
+    for(let d=0;d<nd;d++){
+      const x=A[d]?.[k]?.[st];
+      if(!x){ cells.push(null); continue; }
+      const cl=[]; let arr='';
+      if(x[1]!=null && x[0]>x[1]+0.009){ cl.push('ov'); o++; }
+      if(prev){
+        if(Math.abs(prev[0]-x[0])>=0.005){ c++; arr=x[0]>prev[0]?'▲':'▼'; if(!cl.length) cl.push(x[0]>prev[0]?'up':'dn'); }
+        if(prev[1]!=null&&x[1]!=null&&Math.abs(prev[1]-x[1])>=0.005){ m++; cl.push('mc'); }
+      }
+      cells.push({p:x[0],m:x[1],cl,arr,pp:prev?.[0],pm:prev?.[1]});
+      prev=x;
+    }
+    if(show==='chg'&&!c) continue; if(show==='mrpchg'&&!m) continue; if(show==='ov'&&!o) continue;
+    rows.push({k,cells,score:c+m}); chg+=c; mchg+=m; ov+=o; if(c) skuChg++;
+  }
+  rows.sort((a,b)=>DATA.skus[a.k][1].localeCompare(DATA.skus[b.k][1]));
+  return {rows,cols:DATA.dates.map((d,i)=>i),kpi:[
+    ['',rows.length,'SKUs listed'],['',nd,nd===1?'Day':'Days'],['am',skuChg,'SKUs with price change'],
+    ['up',chg,'Day-on-day price changes'],['am',mchg,'MRP changes'],['up',ov,'Sold above MRP']]};
+}
+function modelStore(){
+  const d=+$('date').value, A=IDX[CHAN][d]||{}, show=$('view').value;
+  const used=new Set(); for(const k in A) for(const s in A[k]) used.add(+s);
+  const cols=storeOrder.filter(i=>used.has(i));
+  const rows=[]; let hi=0,lo=0,ov=0,diffSku=0,mdiff=0;
+  for(const ks in A){
+    const k=+ks; if(!skuPass(k)) continue;
+    const per=A[k]; const ps=Object.values(per);
+    const cp=mode(ps.map(x=>x[0])), cm=mode(ps.map(x=>x[1]));
+    let h=0,l=0,o=0,md=0; const cells=[];
+    for(const s of cols){
+      const x=per[s]; if(!x){ cells.push(null); continue; }
+      const cl=[]; let arr='';
+      if(x[1]!=null&&x[0]>x[1]+0.009){ cl.push('ov'); o++; }
+      else if(x[0]>cp+0.004){ cl.push('up'); h++; arr='▲'; }
+      else if(x[0]<cp-0.004){ cl.push('dn'); l++; arr='▼'; }
+      if(cm!=null&&x[1]!=null&&x[1]!==cm){ cl.push('mc'); md++; }
+      cells.push({p:x[0],m:x[1],cl,arr,cp,cm});
+    }
+    const differs=h+l>0;
+    if(show==='diff'&&!differs) continue; if(show==='mrpdiff'&&!md) continue; if(show==='ov'&&!o) continue;
+    rows.push({k,cells,cp,cm,score:h+l+md}); hi+=h; lo+=l; ov+=o; if(differs) diffSku++; if(md) mdiff++;
+  }
+  rows.sort((a,b)=>DATA.skus[a.k][1].localeCompare(DATA.skus[b.k][1]));
+  return {rows,cols,kpi:[
+    ['',rows.length,'SKUs listed'],['',cols.length,'Stores'],['am',diffSku,'SKUs priced differently'],
+    ['up',hi,'Store prices above usual'],['dn',lo,'Store prices below usual'],['up',ov,'Sold above MRP']]};
+}
+
+/* ---------- render ---------- */
+let M=null;
+function render(){
+  M = VIEW==='date' ? modelDate() : modelStore();
+  const maxP=Math.max(0,Math.ceil(M.rows.length/PAGE)-1); if(page>maxP) page=maxP;
+  $('kpis').innerHTML=M.kpi.map(([c,v,l])=>`<div class="kpi ${c}"><div class="v">${(+v).toLocaleString('en-IN')}</div><div class="l">${l}</div></div>`).join('');
+  $('legend').innerHTML = (VIEW==='date'
+    ? `<span><i style="background:var(--upbg)"></i>Price up vs previous day ▲</span><span><i style="background:var(--dnbg)"></i>Price down vs previous day ▼</span><span><i style="box-shadow:inset 0 0 0 1px rgba(168,107,12,.6)"></i>MRP changed</span>`
+    : `<span><i style="background:var(--upbg)"></i>Higher than most stores ▲</span><span><i style="background:var(--dnbg)"></i>Lower than most stores ▼</span><span><i style="box-shadow:inset 0 0 0 1px rgba(168,107,12,.6)"></i>MRP differs from most stores</span>`)
+    + `<span><i style="background:var(--up)"></i>Selling price above MRP</span><span>Each cell: <b>selling price</b> over <span style="color:var(--mute)">MRP</span></span>`;
+  $('noteBox').innerHTML = isSample ? `<div class="note">Showing the sample period (23 Nov – 1 Dec, most common billed price). Daily columns appear once the page is rebuilt with daily data.</div>` : '';
+
+  const st=+$('store').value;
+  let h='<thead><tr><th class="sk">Product</th>';
+  if(VIEW==='date') h+=M.cols.map(d=>{ const k=DATA.dates[d]; return k===DATA.today?`<th class="col live"><span class="d2">Today</span><span class="d1">${fmtD(k,{day:'2-digit'})}</span><span class="d2">● Live</span></th>`:`<th class="col"><span class="d2">${fmtD(k,{weekday:'short'})}</span><span class="d1">${fmtD(k,{day:'2-digit'})}</span><span class="d2">${fmtD(k,{month:'short'})}</span></th>`; }).join('');
+  else h+=M.cols.map(s=>`<th class="col st" title="${SITES[s]}">${esc(SNAME(s))}</th>`).join('');
+  h+='</tr></thead><tbody>';
+  const slice=M.rows.slice(page*PAGE,(page+1)*PAGE);
+  for(const r of slice){
+    const s=DATA.skus[r.k];
+    h+=`<tr><td class="sk"><span class="t" title="${esc(s[1])}">${esc(s[1])}</span><span class="m">${esc(s[0])} · <b>${esc(s[2]||'')}</b>${s[4]?' · '+esc(s[4]):''}</span></td>`;
+    r.cells.forEach((c,i)=>{
+      if(!c){ h+='<td class="c"><span class="na">·</span></td>'; return; }
+      const where = VIEW==='date' ? `${fmtD(DATA.dates[M.cols[i]])} · ${SNAME(st)}` : `${SNAME(M.cols[i])} · ${fmtD(DATA.dates[+$('date').value])}`;
+      const extra = VIEW==='date' ? (c.pp!=null?`\nPrevious day: ₹${f2(c.pp)} (MRP ₹${f2(c.pm)})`:'') : `\nMost stores: ₹${f2(c.cp)} (MRP ₹${f2(c.cm)})`;
+      h+=`<td class="c"><span class="px ${c.cl.join(' ')}" title="${esc(where)}\nSelling ₹${f2(c.p)} · MRP ₹${f2(c.m)}${esc(extra)}"><span class="p">₹${f2(c.p)}${c.arr?`<span class="a">${c.arr}</span>`:''}</span><span class="r">MRP ${f2(c.m)}</span></span></td>`;
+    });
+    h+='</tr>';
+  }
+  if(!slice.length) h+=`<tr><td class="sk" style="border:0"></td><td colspan="${M.cols.length}"><div class="empty">No products match these filters</div></td></tr>`;
+  $('tbl').innerHTML=h+'</tbody>';
+  $('pager').innerHTML = `<span>${M.rows.length.toLocaleString('en-IN')} products${M.rows.length>PAGE?` · showing ${page*PAGE+1}–${Math.min((page+1)*PAGE,M.rows.length)}`:''}</span>`+
+    (M.rows.length>PAGE?`<span class="ctrls"><button class="ghost" ${page?'':'disabled'} data-p="-1">‹ Previous</button><span>Page ${page+1} of ${maxP+1}</span><button class="ghost" ${page<maxP?'':'disabled'} data-p="1">Next ›</button></span>`:'');
+}
+
+/* ---------- export ---------- */
+function toCSV(){
+  const q=v=>{ v=v==null?'':String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  const colNames = VIEW==='date' ? M.cols.map(d=>DATA.dates[d]) : M.cols.map(s=>SNAME(s));
+  const lines=[['ksin','product','brand',...colNames.flatMap(c=>[c+' price',c+' MRP'])].map(q).join(',')];
+  M.rows.forEach(r=>{ const s=DATA.skus[r.k]; lines.push([s[0],s[1],s[2],...r.cells.flatMap(c=>c?[c.p,c.m]:['',''])].map(q).join(',')); });
+  return lines.join('\n');
+}
+function download(){
+  const q=v=>{ v=v==null?'':String(v); return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v; };
+  const colNames = VIEW==='date' ? M.cols.map(d=>DATA.dates[d]) : M.cols.map(s=>SNAME(s));
+  const head=['ksin','product','brand',...colNames.flatMap(c=>[c+' price',c+' MRP'])];
+  const lines=[head.map(q).join(',')];
+  M.rows.forEach(r=>{ const s=DATA.skus[r.k]; lines.push([s[0],s[1],s[2],...r.cells.flatMap(c=>c?[c.p,c.m]:['',''])].map(q).join(',')); });
+  const tag = VIEW==='date' ? SITES[+$('store').value] : DATA.dates[+$('date').value];
+  const a=document.createElement('a'); a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));
+  a.download=`fmcg_price_${VIEW}_${tag}_${CH[CHAN]}.csv`; a.click();
+}
+
+/* ---------- header stamp ---------- */
+(function(){
+  const d=DATA.dates, rng=isSample?'23 Nov – 1 Dec 2026':(d.length>1?`${fmtD(d[0],{day:'2-digit',month:'short'})} – ${fmtD(d.at(-1))}`:fmtD(d[0]));
+  $('stamp').innerHTML=`<span class="chip">Period <b>${rng}</b></span><span class="chip live">● Synced <b>${DATA.generated.replace(/^\d+ \w+ \d+, /,'')}</b></span><span class="chip"><b>${SITES.length}</b> stores</span><span class="chip"><b>${DATA.skus.length.toLocaleString('en-IN')}</b> FMCG SKUs</span>`;
+  
+})();
+
+/* ---------- events ---------- */
+document.querySelector('.tabs').onclick=e=>{ const b=e.target.closest('.tab'); if(!b) return; VIEW=b.dataset.v; page=0;
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t===b));
+  $('fStore').hidden=VIEW!=='date'; $('fDate').hidden=VIEW!=='store'; fillShow(); render(); $('tw').scrollTo(0,0); };
+$('chan').onclick=e=>{ const b=e.target.closest('button'); if(!b||b.disabled) return; CHAN=CH.indexOf(b.dataset.c); page=0; paintChan(); render(); };
+$('dept').onchange=()=>{ fillBrands(); page=0; render(); };
+['store','date','brand','view'].forEach(id=>$(id).onchange=()=>{ page=0; render(); });
+let qt; $('q').oninput=()=>{ clearTimeout(qt); qt=setTimeout(()=>{page=0;render();},180); };
+$('pager').onclick=e=>{ const p=e.target.dataset.p; if(!p) return; page+=+p; render(); $('tw').scrollTo({top:0}); };
+$('dl').onclick=download;
+$('cp').onclick=async()=>{ const b=$('cp'); try{ await navigator.clipboard.writeText(toCSV().replace(/,/g,'\t')); b.textContent='Copied ✓'; }catch(e){ b.textContent='Copy not allowed'; } setTimeout(()=>b.textContent='Copy table',1800); };
+// restore previous filters after a sync
+const setV=(id,v)=>{ if(v==null) return; const e=$(id); if([...e.options||[]].some(o=>o.value==v)||e.tagName==='INPUT') e.value=v; };
+setV('dept',PREV.dept); fillBrands(); setV('brand',PREV.brand); setV('store',PREV.storeSite!=null?String(SITES.indexOf(PREV.storeSite)):null);
+if(PREV.dateKey){ const i=DATA.dates.indexOf(PREV.dateKey); if(i>=0) $('date').value=String(i); }
+setV('q',PREV.q);
+document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('on',t.dataset.v===VIEW));
+$('fStore').hidden=VIEW!=='date'; $('fDate').hidden=VIEW!=='store'; fillShow(); setV('view',PREV.show); paintChan();
+render();
+return ()=>({VIEW,CHAN,dept:$('dept').value,brand:$('brand').value,q:$('q').value,show:$('view').value,
+             storeSite:SITES[+$('store').value],dateKey:DATA.dates[+$('date').value]});
+
+}
+
+/* ================= CONFIG ================= */
+const SHEET_ID   = '1WQugWTmZcHCgBzD5Wg7vxK7D1wrGYS8YDXRx6Bn_32I';   // FMCG Price Comparison
+const SHEET_NAME = 'Extract 1';
+const SYNC_MIN   = 15;                                               // re-check the sheet every N minutes
+// Published to web: File → Share → Publish to web → Extract 1 → CSV
+const CSV_URL    = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQAncuIAimRWZaevlL2E0NjNFxPCei9RjN4ZOzlFLSetPuzDA6kl6MjbzBK88Sbl2t9kHEIyWHCHBdH/pub?gid=1438028656&single=true&output=csv';
+const STORE_NAMES = {OCHNADB01:'Adambakkam',OCHNAMB02:'Ambattur-2',OCHNANN04:'Anna Nagar 04',OCHNANN06:'Anna Nagar 06',OCHNCLM01:'Choolaimedu',OCHNCPR01:'Chinna Porur',OCHNCRP02:'Chromepet-2',OCHNGKM01:'GKM Colony',OCHNKGR01:'Kodungaiyur',OCHNKKN02:'K.K.Nagar-2',OCHNKTC01:'Kolathur Teachers Colony',OCHNKTP01:'Kotturpuram',OCHNMDB01:'Madambakkam',OCHNMGP01:'Mogappair 01',OCHNMGP02:'Mogappair 02',OCHNMGP03:'Mogappair 03',OCHNMGP04:'Mogappair-4 (GG Nagar)',OCHNMPK01:'Manapakkam',OCHNMPM01:'Madipakkam',OCHNMYL01:'Mylapore',OCHNMYL02:'Mylapore - CIT Nagar',OCHNNOL01:'Nolambur',OCHNOMR01:'OMR Padur',OCHNPBK01:'Perumbakkam',OCHNPER01:'Perungudi - 147',OCHNPML01:'Pammal',OCHNPWK01:'Purasaiwakkam',OCHNROY01:'Royapuram',OCHNSAI01:'Saidapet',OCHNSSN01:'Shastri Nagar',OCHNTMB01:'Tambaram',OCHNTNG03:'T.Nagar 03',OCHNUTH01:'Uthandi',OCHNVAL01:'Valmiki Nagar',OCHNVEL02:'Velachery-2',OCHNVEP02:'Vepery 02'};
+/* ========================================== */
+
+let PREV={}, getState=null, lastSig='';
+
+function parseCSV(t){ const out=[]; let row=[],f='',q=false;
+  for(let i=0;i<t.length;i++){ const c=t[i];
+    if(q){ if(c==='"'){ if(t[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
+    else if(c==='"') q=true; else if(c===','){row.push(f);f='';} else if(c==='\n'){row.push(f);out.push(row);row=[];f='';} else if(c!=='\r') f+=c; }
+  if(f!==''||row.length){row.push(f);out.push(row);} return out; }
+function isoDate(v){ v=String(v||'').trim(); let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return `${m[1]}-${m[2]}-${m[3]}`;
+  m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(m) return `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;   // sheet shows M/D/YYYY
+  const d=new Date(v); return isNaN(d)?'':d.toISOString().slice(0,10); }
+const istToday=()=>new Date(Date.now()+5.5*3600e3).toISOString().slice(0,10);
+function toData(rows){
+  const h=rows[0].map(x=>x.trim().toLowerCase()); const c=(...n)=>{for(const x of n){const i=h.indexOf(x); if(i>=0) return i;} return -1;};
+  const C={d:c('snapshot_date','txn_date_ist','date'),k:c('ksin'),t:c('erp_title','kpn_title'),b:c('brand_name'),dep:c('department'),cls:c('class'),s:c('site_id','outlet_id'),ch:c('order_source'),p:c('common_price','unit_price'),m:c('common_mrp','mrp')};
+  for(const x of ['d','k','s','ch','p']) if(C[x]<0) throw new Error(`Column missing in "${SHEET_NAME}": ${x}`);
+  const cl=v=>String(v??'').replace(/ /g,' ').replace(/\s+/g,' ').trim(), num=v=>{const x=parseFloat(String(v).replace(/,/g,'')); return isNaN(x)?null:Math.round(x*100)/100;};
+  const sites=Object.keys(STORE_NAMES), si={}; sites.forEach((s,i)=>si[s]=i);
+  const dl=[], di={}, skus=[], ki={}, out=[];
+  for(let r=1;r<rows.length;r++){ const f=rows[r]; if(f.length<3) continue;
+    const s=cl(f[C.s]), ch=cl(f[C.ch]).toUpperCase(), p=num(f[C.p]), d=isoDate(f[C.d]);
+    if(si[s]===undefined||(ch!=='POS'&&ch!=='ECOM')||p===null||!d) continue;
+    const k=cl(f[C.k]).replace(/\.0$/,'');
+    if(di[d]===undefined){di[d]=dl.length;dl.push(d);}
+    if(ki[k]===undefined){ki[k]=skus.length;skus.push([k,cl(f[C.t])||k,C.b<0?'':cl(f[C.b]),C.dep<0?'':cl(f[C.dep]),C.cls<0?'':cl(f[C.cls])]);}
+    out.push([di[d],ki[k],si[s],ch==='POS'?0:1,p,C.m<0?null:num(f[C.m])]);
+  }
+  if(!out.length) throw new Error(`No usable rows in "${SHEET_NAME}"`);
+  const sorted=dl.slice().sort(), re=dl.map(d=>sorted.indexOf(d)); out.forEach(r=>r[0]=re[r[0]]);
+  const now=new Date(); const t=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'});
+  return {generated:`${now.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'})}, ${t} IST`,
+          today:istToday(),dates:sorted,stores:STORE_NAMES,skus,rows:out};
+}
+function showErr(m){ const L=document.getElementById('loader'); if(!L){ console.warn(m); return; }
+  L.innerHTML='<div class="lt">Could not load the sheet</div><div class="ls" style="max-width:520px;text-align:center;line-height:1.5">'+String(m).replace(/[<>&]/g,'')+
+  '<br><br>Check that <b>Extract 1</b> is still published to the web as CSV (File → Share → Publish to web).</div>'; }
+async function sync(first){
+  try{
+    const res=await fetch(CSV_URL+'&_='+Date.now(),{cache:'no-store'});
+    if(!res.ok) throw new Error('Sheet request failed ('+res.status+')');
+    const txt=await res.text();
+    if(/^\s*<(!doctype|html)/i.test(txt)) throw new Error('The sheet is not publicly readable (Google returned a sign-in page).');
+    let h=2166136261; for(let i=0;i<txt.length;i++){ h^=txt.charCodeAt(i); h=Math.imul(h,16777619); } const sig=txt.length+':'+(h>>>0);
+    if(!first && sig===lastSig){ stampSync(); return; }      // nothing new
+    lastSig=sig;
+    const D=toData(parseCSV(txt));
+    if(getState) PREV=getState();
+    getState=boot(D);
+    stampSync();
+    const L=document.getElementById('loader'); if(L) L.remove();
+  }catch(e){ if(first) showErr(e.message||e); else console.warn('sync failed',e); }
+}
+function stampSync(){ const g=document.getElementById('gen'); if(g) g.textContent='Synced with sheet at '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST · checks every '+SYNC_MIN+' min'; }
+sync(true);
+setInterval(()=>sync(false), SYNC_MIN*60*1000);
+document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') sync(false); });
+</script>
+</body>
+</html>
