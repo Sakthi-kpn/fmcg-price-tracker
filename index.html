@@ -105,6 +105,17 @@
   .chip.live{border-color:rgba(120,220,160,.55);color:#a9ecc4}
   thead th.col.live{background:#f6efd9}
   thead th.col.live .d2:last-child{color:var(--dn);font-weight:700}
+  /* store view: cluster band + vertical store names */
+  thead tr.cl th.cg{background:var(--navy);color:var(--gold2);font:600 12.5px var(--sans);letter-spacing:.6px;height:34px;padding:0 6px;border-bottom:1px solid rgba(255,255,255,.12)}
+  thead tr.sn th{top:34px;background:var(--navy2);color:#fff;height:132px;padding:8px 0;vertical-align:bottom;min-width:60px;max-width:60px;border-bottom:2px solid var(--gold)}
+  thead tr.sn th span{writing-mode:vertical-rl;transform:rotate(180deg);display:inline-block;font:600 12px var(--sans);letter-spacing:.2px;white-space:nowrap;max-height:122px;overflow:hidden;text-overflow:ellipsis}
+  .sv thead .sk{background:var(--navy);color:#c7cede;border-right:1px solid rgba(255,255,255,.15)}
+  .sv td.c{min-width:60px;max-width:60px;padding:4px 3px}
+  .sv .px{min-width:52px;padding:4px 3px;border-radius:7px}
+  .sv .px .p{font-size:12.5px}
+  .sv .px .r{font-size:9.5px}
+  .sv .cs{border-left:3px solid var(--navy)!important}
+  .sv thead th.cs{border-left:3px solid var(--gold)!important}
 </style>
 </head>
 <body>
@@ -114,7 +125,7 @@
     <div>
       <div class="eyebrow">KPN Fresh · Chennai</div>
       <h1>FMCG <em>Price</em> Tracker</h1>
-      <div class="sub">MRP &amp; selling price across 36 stores · online and offline · last 10 days</div>
+      <div class="sub" id="subline">MRP &amp; selling price across 36 stores · online and offline</div>
     </div>
     <div class="stamp" id="stamp"></div>
   </div>
@@ -170,8 +181,10 @@ for(const r of DATA.rows){ const a=IDX[r[3]]; ((a[r[0]] ||= {})[r[1]] ||= {})[r[
 let VIEW=PREV.VIEW||'date', CHAN=PREV.CHAN||0, page=0; const PAGE=100;
 
 /* ---------- controls ---------- */
-const storeOrder=SITES.map((s,i)=>i).sort((a,b)=>SNAME(a).localeCompare(SNAME(b)));
-$('store').innerHTML=storeOrder.map(i=>`<option value="${i}">${esc(SNAME(i))} · ${SITES[i]}</option>`).join('');
+const storeOrder=[]; CLUSTERS.forEach(([c,list])=>list.forEach(([code])=>{ const i=SITES.indexOf(code); if(i>=0) storeOrder.push(i); }));
+SITES.forEach((s,i)=>{ if(!storeOrder.includes(i)) storeOrder.push(i); });
+const CL=i=>STORE_CLUSTER[SITES[i]]||'Other';
+$('store').innerHTML=[...new Set(storeOrder.map(CL))].map(c=>`<optgroup label="${esc(c)}">`+storeOrder.filter(i=>CL(i)===c).map(i=>`<option value="${i}">${esc(SNAME(i))} · ${SITES[i]}</option>`).join('')+'</optgroup>').join('');
 $('date').innerHTML=DATA.dates.map((d,i)=>[d,i]).reverse().map(([d,i])=>`<option value="${i}">${fmtD(d,{weekday:'long',day:'2-digit',month:'short',year:'numeric'})}${d===DATA.today?' · Today (live)':''}</option>`).join('');
 const depts=[...new Set(DATA.skus.map(s=>s[3]).filter(Boolean))].sort();
 $('dept').innerHTML='<option value="">All departments</option>'+depts.map(d=>`<option>${esc(d)}</option>`).join('');
@@ -278,19 +291,27 @@ function render(){
   $('noteBox').innerHTML = isSample ? `<div class="note">Showing the sample period (23 Nov – 1 Dec, most common billed price). Daily columns appear once the page is rebuilt with daily data.</div>` : '';
 
   const st=+$('store').value;
-  let h='<thead><tr><th class="sk">Product</th>';
-  if(VIEW==='date') h+=M.cols.map(d=>{ const k=DATA.dates[d]; return k===DATA.today?`<th class="col live"><span class="d2">Today</span><span class="d1">${fmtD(k,{day:'2-digit'})}</span><span class="d2">● Live</span></th>`:`<th class="col"><span class="d2">${fmtD(k,{weekday:'short'})}</span><span class="d1">${fmtD(k,{day:'2-digit'})}</span><span class="d2">${fmtD(k,{month:'short'})}</span></th>`; }).join('');
-  else h+=M.cols.map(s=>`<th class="col st" title="${SITES[s]}">${esc(SNAME(s))}</th>`).join('');
+  $('tbl').classList.toggle('sv',VIEW==='store');
+  const cs=new Set();                                   // column indices that start a cluster
+  if(VIEW==='store') M.cols.forEach((s,i)=>{ if(i===0||CL(s)!==CL(M.cols[i-1])) cs.add(i); });
+  let h='<thead><tr'+(VIEW==='store'?' class="cl"':'')+'><th class="sk"'+(VIEW==='store'?' rowspan="2"':'')+'>Product</th>';
+  if(VIEW==='store'){
+    const groups=[]; M.cols.forEach(s=>{ const c=CL(s); if(groups.length&&groups.at(-1)[0]===c) groups.at(-1)[1]++; else groups.push([c,1]); });
+    h+=groups.map(([c,n])=>`<th class="cg cs" colspan="${n}">${esc(c)}</th>`).join('')+'</tr><tr class="sn">';
+    h+=M.cols.map((s,i)=>`<th class="stv${cs.has(i)?' cs':''}" title="${esc(SNAME(s))} · ${SITES[s]} · ${esc(CL(s))}"><span>${esc(SNAME(s))}</span></th>`).join('');
+  }
+  else if(VIEW==='date') h+=M.cols.map(d=>{ const k=DATA.dates[d]; return k===DATA.today?`<th class="col live"><span class="d2">Today</span><span class="d1">${fmtD(k,{day:'2-digit'})}</span><span class="d2">● Live</span></th>`:`<th class="col"><span class="d2">${fmtD(k,{weekday:'short'})}</span><span class="d1">${fmtD(k,{day:'2-digit'})}</span><span class="d2">${fmtD(k,{month:'short'})}</span></th>`; }).join('');
   h+='</tr></thead><tbody>';
   const slice=M.rows.slice(page*PAGE,(page+1)*PAGE);
   for(const r of slice){
     const s=DATA.skus[r.k];
     h+=`<tr><td class="sk"><span class="t" title="${esc(s[1])}">${esc(s[1])}</span><span class="m">${esc(s[0])} · <b>${esc(s[2]||'')}</b>${s[4]?' · '+esc(s[4]):''}</span></td>`;
     r.cells.forEach((c,i)=>{
-      if(!c){ h+='<td class="c"><span class="na">·</span></td>'; return; }
-      const where = VIEW==='date' ? `${fmtD(DATA.dates[M.cols[i]])} · ${SNAME(st)}` : `${SNAME(M.cols[i])} · ${fmtD(DATA.dates[+$('date').value])}`;
+      const k=cs.has(i)?' cs':'';
+      if(!c){ h+=`<td class="c${k}"><span class="na">·</span></td>`; return; }
+      const where = VIEW==='date' ? `${fmtD(DATA.dates[M.cols[i]])} · ${SNAME(st)}` : `${SNAME(M.cols[i])} (${CL(M.cols[i])}) · ${fmtD(DATA.dates[+$('date').value])}`;
       const extra = VIEW==='date' ? (c.pp!=null?`\nPrevious day: ₹${f2(c.pp)} (MRP ₹${f2(c.pm)})`:'') : `\nMost stores: ₹${f2(c.cp)} (MRP ₹${f2(c.cm)})`;
-      h+=`<td class="c"><span class="px ${c.cl.join(' ')}" title="${esc(where)}\nSelling ₹${f2(c.p)} · MRP ₹${f2(c.m)}${esc(extra)}"><span class="p">₹${f2(c.p)}${c.arr?`<span class="a">${c.arr}</span>`:''}</span><span class="r">MRP ${f2(c.m)}</span></span></td>`;
+      h+=`<td class="c${k}"><span class="px ${c.cl.join(' ')}" title="${esc(where)}\nSelling ₹${f2(c.p)} · MRP ₹${f2(c.m)}${esc(extra)}"><span class="p">₹${f2(c.p)}${c.arr?`<span class="a">${c.arr}</span>`:''}</span><span class="r">MRP ${f2(c.m)}</span></span></td>`;
     });
     h+='</tr>';
   }
@@ -356,7 +377,10 @@ const SHEET_NAME = 'Extract 1';
 const SYNC_MIN   = 15;                                               // re-check the sheet every N minutes
 // Published to web: File → Share → Publish to web → Extract 1 → CSV
 const CSV_URL    = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQAncuIAimRWZaevlL2E0NjNFxPCei9RjN4ZOzlFLSetPuzDA6kl6MjbzBK88Sbl2t9kHEIyWHCHBdH/pub?gid=1438028656&single=true&output=csv';
-const STORE_NAMES = {OCHNADB01:'Adambakkam',OCHNAMB02:'Ambattur-2',OCHNANN04:'Anna Nagar 04',OCHNANN06:'Anna Nagar 06',OCHNCLM01:'Choolaimedu',OCHNCPR01:'Chinna Porur',OCHNCRP02:'Chromepet-2',OCHNGKM01:'GKM Colony',OCHNKGR01:'Kodungaiyur',OCHNKKN02:'K.K.Nagar-2',OCHNKTC01:'Kolathur Teachers Colony',OCHNKTP01:'Kotturpuram',OCHNMDB01:'Madambakkam',OCHNMGP01:'Mogappair 01',OCHNMGP02:'Mogappair 02',OCHNMGP03:'Mogappair 03',OCHNMGP04:'Mogappair-4 (GG Nagar)',OCHNMPK01:'Manapakkam',OCHNMPM01:'Madipakkam',OCHNMYL01:'Mylapore',OCHNMYL02:'Mylapore - CIT Nagar',OCHNNOL01:'Nolambur',OCHNOMR01:'OMR Padur',OCHNPBK01:'Perumbakkam',OCHNPER01:'Perungudi - 147',OCHNPML01:'Pammal',OCHNPWK01:'Purasaiwakkam',OCHNROY01:'Royapuram',OCHNSAI01:'Saidapet',OCHNSSN01:'Shastri Nagar',OCHNTMB01:'Tambaram',OCHNTNG03:'T.Nagar 03',OCHNUTH01:'Uthandi',OCHNVAL01:'Valmiki Nagar',OCHNVEL02:'Velachery-2',OCHNVEP02:'Vepery 02'};
+// Cluster → stores (order = column order in By Store view)
+const CLUSTERS = [["Alagiri", [["OCHNANN06", "Anna Nagar 06"], ["OCHNGKM01", "GKM Colony"], ["OCHNKGR01", "Kodungaiyur"], ["OCHNPWK01", "Purasaiwakkam"], ["OCHNROY01", "Royapuram"], ["OCHNVEP02", "Vepery 02"]]], ["Ananthaaraj", [["OCHNPER01", "Perungudi - 147"], ["OCHNSSN01", "Shastri Nagar"], ["OCHNUTH01", "Uthandi"], ["OCHNVAL01", "Valmiki Nagar"], ["OCHNVEL02", "Velachery-2"]]], ["Hari Govindan", [["OCHNMDB01", "Madambakkam"], ["OCHNOMR01", "OMR Padur"], ["OCHNPML01", "Pammal"], ["OCHNTMB01", "Tambaram"], ["OCHNCRP02", "Chromepet-2"]]], ["Hinduraj P", [["OCHNAMB02", "Ambattur-2"], ["OCHNCPR01", "Chinna Porur"], ["OCHNKKN02", "K.K.Nagar-2"], ["OCHNMGP02", "Mogappair 02"], ["OCHNMGP04", "Mogappair-4 (GG Nagar)"]]], ["Mahesh", [["OCHNCLM01", "Choolaimedu"], ["OCHNKTP01", "Kotturpuram"], ["OCHNMYL01", "Mylapore"], ["OCHNMYL02", "Mylapore - CIT Nagar"], ["OCHNSAI01", "Saidapet"], ["OCHNTNG03", "T.Nagar 03"]]], ["Yogesh", [["OCHNADB01", "Adambakkam"], ["OCHNMPK01", "Manapakkam"], ["OCHNPBK01", "Perumbakkam"], ["OCHNMPM01", "Madipakkam"]]], ["Yuvaraj S", [["OCHNKTC01", "Kolathur Teachers Colony"], ["OCHNANN04", "Anna Nagar 04"], ["OCHNMGP01", "Mogappair 01"], ["OCHNMGP03", "Mogappair 03"], ["OCHNNOL01", "Nolambur"]]]];
+const STORE_NAMES = {}, STORE_CLUSTER = {};
+CLUSTERS.forEach(([c,list])=>list.forEach(([code,name])=>{ STORE_NAMES[code]=name; STORE_CLUSTER[code]=c; }));
 /* ========================================== */
 
 let PREV={}, getState=null, lastSig='';
@@ -366,14 +390,30 @@ function parseCSV(t){ const out=[]; let row=[],f='',q=false;
     if(q){ if(c==='"'){ if(t[i+1]==='"'){f+='"';i++;} else q=false; } else f+=c; }
     else if(c==='"') q=true; else if(c===','){row.push(f);f='';} else if(c==='\n'){row.push(f);out.push(row);row=[];f='';} else if(c!=='\r') f+=c; }
   if(f!==''||row.length){row.push(f);out.push(row);} return out; }
-function isoDate(v){ v=String(v||'').trim(); let m=v.match(/^(\d{4})-(\d{2})-(\d{2})/); if(m) return `${m[1]}-${m[2]}-${m[3]}`;
-  m=v.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})/); if(m) return `${m[3]}-${m[1].padStart(2,'0')}-${m[2].padStart(2,'0')}`;   // sheet shows M/D/YYYY
-  const d=new Date(v); return isNaN(d)?'':d.toISOString().slice(0,10); }
+const MON={jan:1,feb:2,mar:3,apr:4,may:5,jun:6,jul:7,aug:8,sep:9,oct:10,nov:11,dec:12};
+const ymd=(y,m,d)=>`${y}-${String(m).padStart(2,'0')}-${String(d).padStart(2,'0')}`;
+let DATE_ORDER='MD';   // decided per load from the data itself (M/D/Y vs D/M/Y)
+function isoDate(v){ v=String(v||'').trim(); let m;
+  if(m=v.match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)) return ymd(m[1],m[2],m[3]);
+  if(m=v.match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/)) return DATE_ORDER==='DM'?ymd(m[3],m[2],m[1]):ymd(m[3],m[1],m[2]);
+  if((m=v.match(/^(\d{1,2})[\s\-]([A-Za-z]{3})[A-Za-z]*[\s\-,]+(\d{4})/))&&MON[m[2].toLowerCase()]) return ymd(m[3],MON[m[2].toLowerCase()],m[1]);
+  if((m=v.match(/^([A-Za-z]{3})[A-Za-z]*\s+(\d{1,2}),?\s+(\d{4})/))&&MON[m[1].toLowerCase()]) return ymd(m[3],MON[m[1].toLowerCase()],m[2]);
+  return '';                                            // never via toISOString (would shift a day in IST)
+}
+function pickDateOrder(vals){                           // M/D/Y or D/M/Y — whichever lands nearest today
+  const nums=vals.map(v=>String(v).trim().match(/^(\d{1,2})[\/\-.](\d{1,2})[\/\-.](\d{4})/)).filter(Boolean);
+  if(!nums.length) return 'MD';
+  if(nums.some(x=>+x[1]>12)) return 'DM';
+  if(nums.some(x=>+x[2]>12)) return 'MD';
+  const t=Date.parse(istToday()), dist=o=>nums.reduce((s,x)=>s+Math.abs(Date.parse(o==='DM'?ymd(x[3],x[2],x[1]):ymd(x[3],x[1],x[2]))-t),0);
+  return dist('DM')<dist('MD')?'DM':'MD';
+}
 const istToday=()=>new Date(Date.now()+5.5*3600e3).toISOString().slice(0,10);
 function toData(rows){
   const h=rows[0].map(x=>x.trim().toLowerCase()); const c=(...n)=>{for(const x of n){const i=h.indexOf(x); if(i>=0) return i;} return -1;};
   const C={d:c('snapshot_date','txn_date_ist','date'),k:c('ksin'),t:c('erp_title','kpn_title'),b:c('brand_name'),dep:c('department'),cls:c('class'),s:c('site_id','outlet_id'),ch:c('order_source'),p:c('common_price','unit_price'),m:c('common_mrp','mrp')};
   for(const x of ['d','k','s','ch','p']) if(C[x]<0) throw new Error(`Column missing in "${SHEET_NAME}": ${x}`);
+  DATE_ORDER=pickDateOrder(rows.slice(1).map(f=>f[C.d]||''));
   const cl=v=>String(v??'').replace(/ /g,' ').replace(/\s+/g,' ').trim(), num=v=>{const x=parseFloat(String(v).replace(/,/g,'')); return isNaN(x)?null:Math.round(x*100)/100;};
   const sites=Object.keys(STORE_NAMES), si={}; sites.forEach((s,i)=>si[s]=i);
   const dl=[], di={}, skus=[], ki={}, out=[];
@@ -389,7 +429,7 @@ function toData(rows){
   const sorted=dl.slice().sort(), re=dl.map(d=>sorted.indexOf(d)); out.forEach(r=>r[0]=re[r[0]]);
   const now=new Date(); const t=now.toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'});
   return {generated:`${now.toLocaleDateString('en-IN',{day:'2-digit',month:'short',year:'numeric',timeZone:'Asia/Kolkata'})}, ${t} IST`,
-          today:istToday(),dates:sorted,stores:STORE_NAMES,skus,rows:out};
+          today:istToday(),dates:sorted,stores:STORE_NAMES,skus,rows:out,sheetRows:rows.length-1};
 }
 function showErr(m){ const L=document.getElementById('loader'); if(!L){ console.warn(m); return; }
   L.innerHTML='<div class="lt">Could not load the sheet</div><div class="ls" style="max-width:520px;text-align:center;line-height:1.5">'+String(m).replace(/[<>&]/g,'')+
@@ -405,12 +445,16 @@ async function sync(first){
     lastSig=sig;
     const D=toData(parseCSV(txt));
     if(getState) PREV=getState();
+    LAST_INFO=`${D.sheetRows.toLocaleString('en-IN')} sheet rows · ${D.dates[0]} → ${D.dates.at(-1)} · `;
+    { const past=D.dates.filter(d=>d!==D.today).length, live=D.dates.includes(D.today);
+      document.getElementById('subline').textContent=`MRP & selling price across 36 stores · online and offline · last ${past} day${past===1?'':'s'}${live?' + today (live)':''}`; }
     getState=boot(D);
     stampSync();
     const L=document.getElementById('loader'); if(L) L.remove();
   }catch(e){ if(first) showErr(e.message||e); else console.warn('sync failed',e); }
 }
-function stampSync(){ const g=document.getElementById('gen'); if(g) g.textContent='Synced with sheet at '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST · checks every '+SYNC_MIN+' min'; }
+let LAST_INFO='';
+function stampSync(){ const g=document.getElementById('gen'); if(g) g.textContent=LAST_INFO+'Synced with sheet at '+new Date().toLocaleTimeString('en-IN',{hour:'2-digit',minute:'2-digit',timeZone:'Asia/Kolkata'})+' IST · checks every '+SYNC_MIN+' min'; }
 sync(true);
 setInterval(()=>sync(false), SYNC_MIN*60*1000);
 document.addEventListener('visibilitychange',()=>{ if(document.visibilityState==='visible') sync(false); });
